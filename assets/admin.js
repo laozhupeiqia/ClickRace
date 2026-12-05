@@ -8,6 +8,15 @@
   const REFRESH_MS = 10000;
   const SUSPICIOUS_CPS = 18;
 
+  // 本地静态页直连远程服务： admin.html?api=http://101.34.89.104:8081
+  const API_BASE = (() => {
+    const fromQuery = new URLSearchParams(location.search).get('api');
+    if (fromQuery) return fromQuery.replace(/\/+$/, '');
+    return location.protocol === 'file:' ? 'http://101.34.89.104:8081' : '';
+  })();
+
+  const apiUrl = (path) => `${API_BASE}${path}`;
+
   const el = {
     gate: document.getElementById('gate'),
     gateForm: document.getElementById('gateForm'),
@@ -141,7 +150,7 @@
   }
 
   async function verifyToken(token) {
-    const response = await fetch('/api/admin/verify', {
+    const response = await fetch(apiUrl('/api/admin/verify'), {
       method: 'POST',
       headers: { 'X-Admin-Token': token, 'Content-Type': 'application/json' },
     });
@@ -149,7 +158,7 @@
   }
 
   async function api(path) {
-    const response = await fetch(path, {
+    const response = await fetch(apiUrl(path), {
       headers: { 'X-Admin-Token': state.token, 'Content-Type': 'application/json' },
     });
 
@@ -393,7 +402,7 @@
 
   async function loadHealth() {
     try {
-      const response = await fetch('/api/health');
+      const response = await fetch(apiUrl('/api/health'));
       const health = await response.json();
       el.dbStatus.classList.toggle('good', Boolean(health.databaseOk));
       el.dbStatus.classList.toggle('bad', !health.databaseOk);

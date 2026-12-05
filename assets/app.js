@@ -11,6 +11,16 @@
   const LEADERBOARD_INTERVAL_MS = 5000;
   const MAX_CPS = 60;
 
+  // 本地静态页直连远程服务： index.html?api=http://101.34.89.104:8081
+  // 直接双击（file://）打开时，默认连服务器那份
+  const API_BASE = (() => {
+    const fromQuery = new URLSearchParams(location.search).get('api');
+    if (fromQuery) return fromQuery.replace(/\/+$/, '');
+    return location.protocol === 'file:' ? 'http://101.34.89.104:8081' : '';
+  })();
+
+  const apiUrl = (path) => `${API_BASE}${path}`;
+
   const el = {
     button: document.getElementById('clickButton'),
     board: document.getElementById('leaderboard'),
@@ -321,7 +331,7 @@
     state.sending = true;
 
     try {
-      const response = await fetch('/api/click', {
+      const response = await fetch(apiUrl('/api/click'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -369,11 +379,11 @@
     state.pending = 0;
 
     const body = JSON.stringify(payload);
-    if (navigator.sendBeacon && navigator.sendBeacon('/api/click', new Blob([body], { type: 'application/json' }))) {
+    if (navigator.sendBeacon && navigator.sendBeacon(apiUrl('/api/click'), new Blob([body], { type: 'application/json' }))) {
       return;
     }
 
-    fetch('/api/click', {
+    fetch(apiUrl('/api/click'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body,
@@ -388,7 +398,7 @@
   async function refreshLeaderboard() {
     state.leaderboardAt = performance.now();
     try {
-      const response = await fetch(`/api/leaderboard?limit=10&playerId=${encodeURIComponent(state.playerId)}`);
+      const response = await fetch(apiUrl(`/api/leaderboard?limit=10&playerId=${encodeURIComponent(state.playerId)}`));
       if (!response.ok) {
         return;
       }
@@ -407,7 +417,7 @@
 
   async function refreshStats() {
     try {
-      const response = await fetch('/api/stats');
+      const response = await fetch(apiUrl('/api/stats'));
       if (!response.ok) {
         return;
       }
@@ -421,7 +431,7 @@
 
   async function loadProfile() {
     try {
-      const response = await fetch(`/api/players/${encodeURIComponent(state.playerId)}`);
+      const response = await fetch(apiUrl(`/api/players/${encodeURIComponent(state.playerId)}`));
       if (response.status === 204) {
         return; // 这台设备还没点过，名字等第一次点击由服务端生成
       }
@@ -464,7 +474,7 @@
     }
 
     try {
-      const response = await fetch(`/api/players/${encodeURIComponent(state.playerId)}/nickname`, {
+      const response = await fetch(apiUrl(`/api/players/${encodeURIComponent(state.playerId)}/nickname`), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nickname: value }),
